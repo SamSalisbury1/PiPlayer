@@ -3,22 +3,28 @@ import vlc
 import glob
 from natsort import natsorted
 import curses
-import RPi.GPIO as GPIO
-import pn532.pn532 as nfc
-from pn532 import *
+#import RPi.GPIO as GPIO
+#import pn532.pn532 as nfc
+#from pn532 import *
 from pathlib import Path
 import time
 from pathlib import Path
+import threading
+from queue import Queue
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ALBUMS_DIR = ROOT_DIR / "albums"
 
+ACTION_QUEUE = Queue()
+APP = None
+
 class Context:
-    def __init__(self, initial_state, player, nfc_reader):
+    # def __init__(self, initial_state, player, nfc_reader):
+    def __init__(self, initial_state, player):
         self.state = None
         
         self.player = player
-        self.nfc_reader = nfc_reader
+        # self.nfc_reader = nfc_reader
 
         self.set_state(initial_state)
 
@@ -33,6 +39,9 @@ class Context:
     # -------------------------
     # State Behaviour
     # -------------------------
+
+    def handle_action(self, action):
+        self.state.handle_action(self, action)
 
     def handle_key(self, key):
         self.state.handle_key(self, key)
@@ -97,6 +106,12 @@ class State:
         """
         We call this when the state becomes active
         Use this when we want to start scanning, playing etc...
+        """
+        pass
+
+    def handle_action(self, context, action):
+        """
+        Handle the current queued action
         """
         pass
 
@@ -202,7 +217,8 @@ class Scanning(State):
     def tick(self, context):
         # Scan for NFC tag - Once found load and play
         if context.get_state_name() == "Scanning":
-            album_name = context.poll()
+            # album_name = context.poll()
+            album_name = "Test"
             
             if album_name is not None:
                 context.handle_nfc(album_name)
@@ -215,6 +231,10 @@ class Stopped(State):
     def enter(self, context):
         context.stop()
         context.unload_album()
+
+    def handle_action(self, context, action):
+        if action == "scan":
+            context.set_state(Scanning())
 
     def handle_key(self, context, key):
         if key == "UP":
@@ -294,44 +314,44 @@ class Player:
         return self.current_track
 
 
-class NFCReader:
-    def __init__(self):
-        # UART connection
-        self.pn532 = PN532_UART(debug=False, reset=20)
+# class NFCReader:
+#     def __init__(self):
+#         # UART connection
+#         self.pn532 = PN532_UART(debug=False, reset=20)
 
-        # Configure PN532 to communicate with MiFare cards
-        self.pn532.SAM_configuration()
+#         # Configure PN532 to communicate with MiFare cards
+#         self.pn532.SAM_configuration()
     
-    def poll(self):
-        # Check if a card is available to read
-        uid = self.pn532.read_passive_target(timeout=0.5)
+#     def poll(self):
+#         # Check if a card is available to read
+#         uid = self.pn532.read_passive_target(timeout=0.5)
         
-        if uid is None:
-            return None
+#         if uid is None:
+#             return None
         
-        # If so we attempt to read it
-        try:
-            # Set key
-            key_a = b'\xFF\xFF\xFF\xFF\xFF\xFF'
-            data_blocks = []
+#         # If so we attempt to read it
+#         try:
+#             # Set key
+#             key_a = b'\xFF\xFF\xFF\xFF\xFF\xFF'
+#             data_blocks = []
 
-            for x in range (2):
-                # We need blocks one and two so increment index
-                index = x + 1
+#             for x in range (2):
+#                 # We need blocks one and two so increment index
+#                 index = x + 1
         
-                # Authenticate and read block
-                self.pn532.mifare_classic_authenticate_block(uid, block_number=index, key_number=nfc.MIFARE_CMD_AUTH_A, key=key_a)
-                block = self.pn532.mifare_classic_read_block(index)
+#                 # Authenticate and read block
+#                 self.pn532.mifare_classic_authenticate_block(uid, block_number=index, key_number=nfc.MIFARE_CMD_AUTH_A, key=key_a)
+#                 block = self.pn532.mifare_classic_read_block(index)
         
-                # Filter block and append to list
-                block =  block.replace(b'\x00', b'').decode('utf-8')
-                data_blocks.append(block)
+#                 # Filter block and append to list
+#                 block =  block.replace(b'\x00', b'').decode('utf-8')
+#                 data_blocks.append(block)
 
-            # Append blocks 1 and 2 
-            album_name = data_blocks[0] + data_blocks[1] # Assume we always read two blocks
-            return album_name
-        except:
-            return None
+#             # Append blocks 1 and 2 
+#             album_name = data_blocks[0] + data_blocks[1] # Assume we always read two blocks
+#             return album_name
+#         except:
+#             return None
 
 
 def format_playlist(current_track, playlist):
@@ -447,50 +467,24 @@ def system_shutdown():
     subprocess.run(["sudo", "shutdown", "-h", "now"])
 
 
-def main(screen):
-    # Initialise application
-    curses.cbreak()
-    screen.keypad(True)
-    curses.noecho()
+def main():
+    global APP
 
-    # Enable non-blocking input
-    screen.nodelay(True)
-
-    # Initialise classes
+    # Intialise classes
     player = Player()
-    nfc_reader = NFCReader()
-    app = Context(Stopped(), player, nfc_reader)
+    # nfc_reader = NFCReader()
 
-    # Used to handle special cases in app such as Quit and Shut Down - confirmation_action used by handle_output() to render action confirmation screen 
-    confirmation_action = None
-    shutdown_type = None
-
-    # Store previous output to conditionally render UI if change is made - This stops UI flicker
-    previous_output = None
+    # Initialise application in Stopped state
+    APP = Context(Stopped(), player)
 
     # Main loop
-    running = True
-    while running:
-        key = screen.getch()
+    while True:
+        # Process queued frontend actions
+        while not ACTION_QUEUE.empty():
+            action = ACTION_QUEUE.get()
+            APP.handle_action(action)
+        
+        APP.tick()
 
-        # If input detected handle it
-        if key != -1:
-            if confirmation_action is None:
-                confirmation_action = handle_action_input(app, key)
-            else:
-                confirmation_action = handle_confirmation_input(key, confirmation_action)
-                
-                if confirmation_action in ("QUIT_CONFIRMED", "SHUTDOWN_CONFIRMED"):
-                    running = False
-                    shutdown_type = confirmation_action
-                    
-        app.tick()
+        #time.sleep(0.1)
 
-        # Build output based on state of app / confirmation_action and print
-        previous_output = handle_output(app, screen, confirmation_action, previous_output)
-
-    # If shutdown system if user wishes otherwise just let execution end
-    if shutdown_type == "SHUTDOWN_CONFIRMED":
-        system_shutdown()
-
-curses.wrapper(main)
