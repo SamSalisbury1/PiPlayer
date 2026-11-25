@@ -115,14 +115,63 @@ button {
 }
 
 .media-control-button {
+    position: relative;
+
     width: 2.5rem;
     height: 2.5rem;
+
+    overflow: hidden;
+    isolation: isolate;
+
+    border-radius: 50%;
 }
 
 .media-control-button-icon {
+    position: absolute;
+
+    left: 50%;
+    top: 50%;
+
+    transform: translate(-50%, -50%);
+
     width: 2rem;
     height: 2rem;
     object-fit: contain;
+}
+
+.ripple {
+    position: absolute;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+
+    left: 50%;
+    top: 50%;
+
+    background: rgba(255, 255, 255, 0.25);
+
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.5);
+
+    animation: ripple-expand 0.6s ease-out forwards;
+}
+
+@keyframes ripple-expand {
+    0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(15);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ripple {
+        animation-duration: 0.15s;
+    }
 }
 
 .circle-button {
@@ -130,8 +179,6 @@ button {
 
     width: 3.5rem;
     height: 3.5rem;
-
-    cursor: pointer;
 }
 
 .long-circle-button {

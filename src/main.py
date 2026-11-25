@@ -144,6 +144,25 @@ class Playing(State):
     def enter(self, context):
         context.play()
 
+    def handle_action(self, context, action):
+        if action == "scan":
+            context.set_state(Scanning())
+        elif action == "previous":
+            context.previous_track()
+            context.play()
+        elif action == "toggle play":
+            context.set_state(Paused())
+        elif action == "next":
+            has_next = context.get_current_track() < len(context.get_playlist()) - 1
+            if has_next: 
+                context.next_track()
+                context.play()
+            else:
+                context.set_state(Stopped())
+        elif action == "stop":
+            context.set_state(Stopped())
+        
+
     def handle_key(self, context, key):
         if key == "ENTER":
             context.set_state(Paused())
@@ -181,6 +200,23 @@ class Paused(State):
     def enter(self, context):
         context.pause()
 
+    def handle_action(self, context, action):
+        if action == "scan":
+            context.set_state(Scanning())
+        elif action == "previous":
+            context.previous_track()
+        elif action == "toggle play":
+            context.set_state(Playing())
+        elif action == "next":
+            has_next = context.get_current_track() < len(context.get_playlist()) - 1
+            if has_next: 
+                context.next_track()
+
+            else:
+                context.set_state(Stopped())
+        elif action == "stop":
+            context.set_state(Stopped())
+
     def handle_key(self, context, key):
         if key == "ENTER":
             context.set_state(Playing())
@@ -206,6 +242,10 @@ class Scanning(State):
         context.stop()
         context.unload_album()
 
+    def handle_action(self, context, action):
+        if action == "stop":
+            context.setState(Stopped())
+
     def handle_key(self, context, key):
         if key == "DOWN":
             context.set_state(Stopped())
@@ -218,7 +258,7 @@ class Scanning(State):
         # Scan for NFC tag - Once found load and play
         if context.get_state_name() == "Scanning":
             # album_name = context.poll()
-            album_name = "Test"
+            album_name = "VoulezVous"
             
             if album_name is not None:
                 context.handle_nfc(album_name)
