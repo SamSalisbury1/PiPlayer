@@ -126,6 +126,13 @@ button {
     border-radius: 50%;
 }
 
+.media-control-button:disabled {
+    opacity: 0.4;
+    filter: grayscale(65%);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
 .media-control-button-icon {
     position: absolute;
 

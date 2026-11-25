@@ -36,6 +36,9 @@ class Context:
         self.state = new_state
         self.state.enter(self)
 
+    def get_state(self):
+        return self.state
+
     # -------------------------
     # State Behaviour
     # -------------------------
@@ -528,3 +531,9 @@ def main():
 
         #time.sleep(0.1)
 
+def get_status():
+    global APP
+
+    return {
+        "state": APP.get_state().__class__.__name__.lower()
+    }

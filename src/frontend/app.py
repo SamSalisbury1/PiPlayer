@@ -1,4 +1,6 @@
-from flask import Flask, render_template, jsonify, request
+from flask import Flask, render_template, jsonify, request, Response
+import json
+import time
 import threading
 import sys
 from pathlib import Path
@@ -41,6 +43,31 @@ def handle_action():
 
          return jsonify({"success": True})
 
+
+@app.route("/api/events")
+def stream_status():
+    def generate():
+        last_status = None
+
+        while True:
+            status = main.get_status()
+
+            status_json = json.dumps(status)
+
+            if status_json != last_status:
+                yield f"data: {status_json}\n\n"
+                last_status = status_json
+
+            time.sleep(0.5)
+
+    return Response(
+        generate(),
+        mimetype="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no"
+        }
+    )
 
 @app.route("/api/status")
 def status():

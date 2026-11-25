@@ -79,6 +79,28 @@ document.querySelectorAll(".media-control-button").forEach(mediaControlButton =>
     });
 });
 
+// Handle UI changes set by the backend through SSE
+const eventSource = new EventSource("api/events");
+
+eventSource.onmessage = (event) => {
+    console.log(event)
+
+    const status = JSON.parse(event.data);
+
+    updateUI(status);
+}
+
+eventSource.onerror = (error) => {
+    console.error("SSE connection error:", error);
+};
+
+function updateUI(status) {
+    const isScanningOrStopped = status.state === "scanning" || status.state === "stopped";
+
+    previousButton.disabled = isScanningOrStopped;
+    togglePlayButton.disabled = isScanningOrStopped;
+    nextButton.disabled = isScanningOrStopped;
+}
 
 async function checkStatus() {
 
