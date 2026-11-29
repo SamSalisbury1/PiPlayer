@@ -134,8 +134,9 @@ button {
 }
 
 .media-control-button-icon {
-    position: absolute;
+    display: flex;
 
+    position: absolute;
     left: 50%;
     top: 50%;
 
@@ -144,6 +145,15 @@ button {
     width: 2rem;
     height: 2rem;
     object-fit: contain;
+}
+
+.media-control-button-icon--small {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.media-control-button-icon.disabled {
+    display: none;
 }
 
 .ripple {

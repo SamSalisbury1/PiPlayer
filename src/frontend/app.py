@@ -58,7 +58,7 @@ def stream_status():
                 yield f"data: {status_json}\n\n"
                 last_status = status_json
 
-            time.sleep(0.5)
+            time.sleep(0.25)
 
     return Response(
         generate(),

@@ -83,8 +83,6 @@ document.querySelectorAll(".media-control-button").forEach(mediaControlButton =>
 const eventSource = new EventSource("api/events");
 
 eventSource.onmessage = (event) => {
-    console.log(event)
-
     const status = JSON.parse(event.data);
 
     updateUI(status);
@@ -94,12 +92,35 @@ eventSource.onerror = (error) => {
     console.error("SSE connection error:", error);
 };
 
-function updateUI(status) {
-    const isScanningOrStopped = status.state === "scanning" || status.state === "stopped";
+function disablePlaybackControls(currentState) {
+    const isScanningOrStopped = currentState === "scanning" || currentState === "stopped";
 
     previousButton.disabled = isScanningOrStopped;
     togglePlayButton.disabled = isScanningOrStopped;
     nextButton.disabled = isScanningOrStopped;
+}
+
+function toggleActivePlaybackIcon(currentState) {
+    const playIcon = document.getElementById("play-icon");
+    const pauseIcon = document.getElementById("pause-icon");
+
+    if (currentState === "playing") {
+        pauseIcon.classList.remove("disabled");
+        playIcon.classList.add("disabled");
+    } else {
+        playIcon.classList.remove("disabled");
+        pauseIcon.classList.add("disabled");
+    }
+}
+
+function updateUI(status) {
+    const currentState = status.state;
+
+    // Disable media controls given we are in a state with limited interactivity
+    disablePlaybackControls(currentState)
+
+    // Use pause icon when we are in playing state - otherwise use play icon
+    toggleActivePlaybackIcon(currentState);
 }
 
 async function checkStatus() {
