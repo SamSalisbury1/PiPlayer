@@ -114,13 +114,36 @@ function toggleActivePlaybackIcon(currentState) {
 }
 
 function updateUI(status) {
+    // Get state data
     const currentState = status.state;
+    const isNonPlaybackState = currentState === "scanning" || currentState === "stopped";
+
+    // Get UI elements
+    const title         = document.getElementById("title");
+    const subtitle      = document.getElementById("subtitle");
+    const timeElapsed   = document.getElementById("time-elapsed");
+    const timeReamining = document.getElementById("time-remaining");
 
     // Disable media controls given we are in a state with limited interactivity
     disablePlaybackControls(currentState)
 
     // Use pause icon when we are in playing state - otherwise use play icon
     toggleActivePlaybackIcon(currentState);
+
+    // Update playback menu
+    if (isNonPlaybackState) {
+        title.innerText = String(currentState).charAt(0).toUpperCase() + String(currentState).slice(1);     // Set first character to uppercase
+        subtitle.innerText = currentState === "stopped" ? 
+            "Please select scan and present a card" : 
+            "Waiting for NFC card...";
+        timeElapsed.innerText = "0:00";
+        timeReamining.innerText = "-0:00";
+    } else {
+        title.innerText = status.song_title;
+        subtitle.innerText = status.album_name;
+        timeElapsed.innerText = status.time_elapsed;
+        timeReamining.innerText = "-" + status.time_remaining;
+    }
 }
 
 async function checkStatus() {

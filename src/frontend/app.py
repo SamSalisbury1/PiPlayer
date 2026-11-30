@@ -24,12 +24,7 @@ threading.Thread(
 
 @app.route("/")
 def home():
-        track = {
-            "song_name": "Come Together",
-            "album_name": "Abbey Road"
-        }
-        
-        return render_template("index.html", track=track)
+    return render_template("index.html")
 
 
 @app.route("/api/action", methods=["POST"])
@@ -58,7 +53,7 @@ def stream_status():
                 yield f"data: {status_json}\n\n"
                 last_status = status_json
 
-            time.sleep(0.25)
+            time.sleep(0.1)
 
     return Response(
         generate(),

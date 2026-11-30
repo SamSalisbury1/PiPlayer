@@ -82,6 +82,27 @@ class Context:
 
     def has_song_ended(self):
         return self.player.has_song_ended()
+
+    def get_track_times(self):
+        return self.player.get_track_times()
+
+    def format_track_time(self, seconds):
+        return self.player.format_track_time(seconds)
+
+    def get_playlist(self):
+        return self.player.get_playlist()
+
+    def get_formatted_playlist(self):
+        return self.player.get_formatted_playlist()
+
+    def get_current_track(self):
+        return self.player.get_current_track()
+
+    def get_current_track_name(self):
+        return self.player.get_current_track_name()
+
+    def get_album_name(self):
+        return self.player.get_album_name()
     
     # -------------------------
     # NFC Helpers
@@ -260,8 +281,9 @@ class Scanning(State):
     def tick(self, context):
         # Scan for NFC tag - Once found load and play
         if context.get_state_name() == "Scanning":
-            # album_name = context.poll()
-            album_name = "VoulezVous"
+            #album_name = context.poll()
+            #time.sleep(5)
+            album_name = "AeroplaneOverSea"
             
             if album_name is not None:
                 context.handle_nfc(album_name)
@@ -290,12 +312,16 @@ class Stopped(State):
 class Player:
     def __init__(self):
         self.playlist = []
+        self.album_name = None
         self.current_track = 0
         self.player = None
 
     def load_album(self, album_name):
         # Get all songs in album - Order them into queue
         album_path = ALBUMS_DIR / album_name
+        album_name_file = album_path / "album.txt"
+
+        self.album_name = album_name_file.read_text(encoding="utf-8").strip()
         mp3_files = list(album_path.glob("*.mp3"))
 
         self.playlist = natsorted(mp3_files)
@@ -350,11 +376,58 @@ class Player:
     def has_song_ended(self):
         return ( self.player and self.player.get_state() == vlc.State.Ended )
 
+    def get_track_times(self):
+        if self.player is None:
+            return (None, None)
+
+        elapsed_ms = self.player.get_time()
+        duration_ms = self.player.get_length()
+
+        elapsed_seconds = elapsed_ms // 1000
+        duration_seconds = duration_ms // 1000
+
+        if elapsed_seconds < 0 or duration_seconds <= 0:
+            return (None, None)
+
+        remaining_seconds = duration_seconds - elapsed_seconds
+
+        return (elapsed_seconds, remaining_seconds)
+
+    def format_track_time(self, seconds):
+        if seconds is None:
+            return None
+
+        minutes, seconds = divmod(seconds, 60)
+        
+        return f"{minutes}:{seconds:02d}"
+
     def get_playlist(self):
         return self.playlist
 
+    def get_formatted_playlist(self):
+        formatted_playlist = []
+        for song in self.playlist:
+            song_path = Path(song)
+            formatted_song = song_path.stem.split("-", 1)[1].strip()
+
+            formatted_playlist.append(formatted_song)
+
+        return formatted_playlist
+
+    def get_album_name(self):
+        return self.album_name
+
     def get_current_track(self):
         return self.current_track
+
+    def get_current_track_name(self):
+        track_index = self.get_current_track()
+        playlist = self.get_formatted_playlist()
+
+        if 0 <= track_index < len(playlist):
+            return playlist[track_index]
+
+        return None
 
 
 # class NFCReader:
@@ -534,6 +607,12 @@ def main():
 def get_status():
     global APP
 
+    elapsed, remaining = APP.get_track_times()
+
     return {
-        "state": APP.get_state().__class__.__name__.lower()
+        "state": APP.get_state().__class__.__name__.lower(),
+        "song_title": APP.get_current_track_name() or "Can't Find Track...",
+        "album_name": APP.get_album_name() or "Can't find album name",
+        "time_elapsed": APP.format_track_time(elapsed) or "0:00",
+        "time_remaining": APP.format_track_time(remaining) or "0:00"
     }
