@@ -93,6 +93,29 @@ button {
     margin-bottom: 1rem;
 }
 
+.text-scroll-container {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.scrolling-text {
+    display: inline-block;
+}
+
+.scrolling-text.scrolling{
+    animation: marquee 6s linear infinite alternate;
+}
+
+@keyframes marquee {
+    0%, 10% {
+        transform: translateX(0);
+    }
+
+    90%, 100% {
+        transform: translateX(var(--scroll-distance));
+    }
+}
+
 .glass-panel h2 {
     margin-bottom: 0.5rem;
 }
@@ -115,14 +138,80 @@ button {
 }
 
 .media-control-button {
+    position: relative;
+
     width: 2.5rem;
     height: 2.5rem;
+
+    overflow: hidden;
+    isolation: isolate;
+
+    border-radius: 50%;
+}
+
+.media-control-button:disabled {
+    opacity: 0.4;
+    filter: grayscale(65%);
+    cursor: not-allowed;
+    box-shadow: none;
 }
 
 .media-control-button-icon {
+    display: flex;
+
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    transform: translate(-50%, -50%);
+
     width: 2rem;
     height: 2rem;
     object-fit: contain;
+}
+
+.media-control-button-icon--small {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.media-control-button-icon.disabled {
+    display: none;
+}
+
+.ripple {
+    position: absolute;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+
+    left: 50%;
+    top: 50%;
+
+    background: rgba(255, 255, 255, 0.25);
+
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.5);
+
+    animation: ripple-expand 0.6s ease-out forwards;
+}
+
+@keyframes ripple-expand {
+    0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(15);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ripple {
+        animation-duration: 0.15s;
+    }
 }
 
 .circle-button {
@@ -130,8 +219,6 @@ button {
 
     width: 3.5rem;
     height: 3.5rem;
-
-    cursor: pointer;
 }
 
 .long-circle-button {
