@@ -113,6 +113,21 @@ function toggleActivePlaybackIcon(currentState) {
     }
 }
 
+function updateTitleScroll() {
+    document.querySelectorAll(".scrolling-text").forEach(text => {
+        const container = text.closest(".text-scroll-container");
+        const overflow = text.scrollWidth - container.clientWidth;
+
+        if (overflow > 0) {
+            text.style.setProperty("--scroll-distance", `-${overflow}px`);
+            text.classList.add("scrolling");
+        } else {
+            text.classList.remove("scrolling");
+            text.style.removeProperty("--scroll-distance");
+        }
+    });
+}
+
 function updateUI(status) {
     // Get state data
     const currentState = status.state;
@@ -144,6 +159,9 @@ function updateUI(status) {
         timeElapsed.innerText = status.time_elapsed;
         timeReamining.innerText = "-" + status.time_remaining;
     }
+
+    // We want to add a scrolling marquee for long track title / album names
+    updateTitleScroll();
 }
 
 async function checkStatus() {

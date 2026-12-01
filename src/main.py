@@ -283,7 +283,7 @@ class Scanning(State):
         if context.get_state_name() == "Scanning":
             #album_name = context.poll()
             #time.sleep(5)
-            album_name = "AeroplaneOverSea"
+            album_name = "VoulezVous"
             
             if album_name is not None:
                 context.handle_nfc(album_name)

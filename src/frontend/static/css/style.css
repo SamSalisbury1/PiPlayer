@@ -93,6 +93,29 @@ button {
     margin-bottom: 1rem;
 }
 
+.text-scroll-container {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.scrolling-text {
+    display: inline-block;
+}
+
+.scrolling-text.scrolling{
+    animation: marquee 6s linear infinite alternate;
+}
+
+@keyframes marquee {
+    0%, 10% {
+        transform: translateX(0);
+    }
+
+    90%, 100% {
+        transform: translateX(var(--scroll-distance));
+    }
+}
+
 .glass-panel h2 {
     margin-bottom: 0.5rem;
 }
